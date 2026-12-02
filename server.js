@@ -1,5 +1,6 @@
-const http = require("http");
+const express = require("express");
 
+const app = express();
 
 const agents = [
     { id: 1, name: "Shyama" },
@@ -9,28 +10,19 @@ const agents = [
 
 const port = 3000
 
-const server = http.createServer((req, res) => {
-    if(req.url === "/"){
-        res.writeHead(200, {
-            "Content-type": "text/plain"
-        });
-        res.end("QA audit tool is running")
-    }
-    else if (req.url === "/agents"){
-        res.writeHead(200, {
-            "Content-type": "application/json"
-        })
-        res.end(JSON.stringify(agents))
-    }
-    else{
-        res.writeHead(404, {
-            "Content-Type" : "text/plain"
-        })
-        res.end("404-request not found")
-    }
-        
+app.get("/", (req,res) => {
+    res.send("QA audit tool running")
+
+})
+app.get("/agents", (req,res) => {
+    res.json(agents)
+
+})
+app.use( (req,res) => {
+    res.send("404-request not found")
 })
 
-server.listen(port, () =>{
+
+app.listen(port, () =>{
     console.log(`server is running on port ${port} `)
 })
