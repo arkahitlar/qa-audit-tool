@@ -1,6 +1,11 @@
 const express = require("express");
+const mongoose = require("mongoose");
+require("dotenv").config();
+
 
 const app = express();
+
+
 
 const agents = [
     { id: 1, name: "Shyama" },
@@ -22,7 +27,21 @@ app.use( (req,res) => {
     res.status(404).send("404-request not found")
 })
 
+async function startServer() {
+    try {
+        await mongoose.connect(process.env.MONGODB_URI);
 
-app.listen(port, () =>{
-    console.log(`server is running on port ${port} `)
-})
+        console.log("MongoDB connected successfully!");
+
+        app.listen(port, () => {
+            console.log(`Server is running on port ${port}`);
+        });
+
+    } catch (error) {
+        console.error("Database connection failed:", error);
+        process.exit(1);
+    }
+}
+
+startServer();
+
