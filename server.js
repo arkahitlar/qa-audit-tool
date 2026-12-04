@@ -19,7 +19,7 @@ app.get("/agents", (req,res) => {
 
 })
 app.use( (req,res) => {
-    res.send("404-request not found")
+    res.status(404).send("404-request not found")
 })
 
 
