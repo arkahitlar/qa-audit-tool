@@ -1,15 +1,16 @@
 const mongoose = require("mongoose")
 
 const agentSchema = new mongoose.Schema({
-    name : String,
+    name : {
+        type: String,
+    required: true},
     employeeId: {
     type: String,
     required: true,
     unique: true
 },
-    qualityScore : Number,
-    aht : Number,
-    active : Boolean
+    active :{type : Boolean,
+    default: true }
 })
 
 const Agent = mongoose.model("Agent" , agentSchema)

@@ -27,6 +27,7 @@ app.get("/agents", async (req,res) => {
        res.status(500).json({
         message : "Unable to fetch the data"
        })
+       console.error(error)
     }
 })
 
@@ -48,6 +49,7 @@ app.post("/agents", async (req, res) => {
         res.status(500).json({
             message : "Unable to create agent"
         })
+        console.error(error)
     }
 
 
@@ -64,14 +66,21 @@ app.patch("/agents/:employeeId", async (req, res) => {
         const updatedAgent = await Agent.findOneAndUpdate({ employeeId: empID },
     { $set: newData },
     { new: true })
+        if (updatedAgent === null){
+           return  res.status(404).json({message : "Agent not found"})
+        }
+
+
+
         res.status(200).json( {
-            message : "Value successfullly updated",
+            message : "Value successfully updated",
             agent : updatedAgent
         })
     } catch (error) {
         res.status(500).json({
             message: "Unable to update agent"
         });
+        console.error(error)
     }
 
 });
@@ -86,22 +95,23 @@ app.delete("/agents/:employeeId", async (req, res) => {
          employeeId: empId
          });
         
-        if(! empId){
+        if(deletedAgent === null){
            return res.status(404).json({
-            message : "Agent did not found"
+            message : "Agent not found"
            })
+        }
         res.status(200).json({
             message : "Agent has been deleted",
             agent : empId
         }) 
            
-        }
-        // 4. Return a success response
+        
 
     } catch (error) {
         res.status(500).json({
             message: "Unable to delete agent"
         });
+        console.error(error)
     }
 });
 
