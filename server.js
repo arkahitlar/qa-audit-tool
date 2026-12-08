@@ -2,11 +2,12 @@ const express = require("express");
 const mongoose = require("mongoose");
 require("dotenv").config();
 const Agent = require("./models/Agent");
+const parameterScores = require("./config/scoring.js");
+const auditForm = require("./models/audit");
 
 const app = express();
 
 app.use(express.json())
-
 
 
 const port = 3000
@@ -85,6 +86,30 @@ app.patch("/agents/:employeeId", async (req, res) => {
 
 });
 
+app.post("/audits" , async (req,res) => { 
+    try {
+        const ID = req.body.agent
+        const agent = await Agent.findById(ID)
+        if (agent === null){
+            return res.status(404).json ({message : "Agent not found"})
+        }
+        const total = calculateTotal(req.body.parameters, req.body.fatal, req.body.ztp)
+        const audit = await auditForm.create({...req.body, total})
+         res.status(201).json( {
+            message : "Audit record saved",
+            audit : audit
+        })
+
+
+    }
+    catch(error) {
+
+        res.status(500).json({message : "Unable to create audit"})
+        console.error(error)
+    }
+    
+})
+
 app.delete("/agents/:employeeId", async (req, res) => {
     try {
 
@@ -136,4 +161,22 @@ async function startServer() {
     }
 }
 
-startServer();
+startServer();  
+
+function calculateTotal(parameters, fatal, ztp) {
+        if (fatal || ztp){
+            let total = 0
+            return total
+        }
+        else{
+            let total = 100
+            for (const parameter in parameters){
+            if (parameters[parameter] === false){
+                total = total - parameterScores[parameter]
+            } 
+            }
+            return total 
+        }
+    }
+
+
