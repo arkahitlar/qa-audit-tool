@@ -110,6 +110,24 @@ app.post("/audits" , async (req,res) => {
     
 })
 
+app.get("/audits" , async (req,res) => {
+             try{
+                const audits =  await auditForm.find().populate("agent")
+                res.json(audits)
+
+
+
+             }
+             catch(error){
+                res.status(500).json({message : "Unable to fetch audits" } )
+                console.error(error)
+             }
+
+
+
+})
+
+
 app.delete("/agents/:employeeId", async (req, res) => {
     try {
 
