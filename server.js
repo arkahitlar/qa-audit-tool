@@ -3,19 +3,17 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 const Agent = require("./models/Agent");
 const parameterScores = require("./config/scoring.js");
-const auditForm = require("./models/audit");
+const auditForm = require("./models/Audit");
 
 const app = express();
 
 app.use(express.json())
+app.use(express.static("public"))
 
 
 const port = 3000
 
-app.get("/", (req,res) => {
-    res.send("QA audit tool running")
 
-})
 app.get("/agents", async (req,res) => {
 
     try{
