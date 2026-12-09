@@ -12,19 +12,19 @@
       <select name="" id="agent"></select>
       <div>
         <label for="tl">Team leader</label>
-        <input type="text" id="tl" />
+        <input type="text" id="tl" required />
       </div>
       <div>
         <label for="auditor">QA name</label>
-        <input type="text" id="auditor" />
+        <input type="text" id="auditor" required />
       </div>
       <div>
         <label for="callId">Call ID</label>
-        <input type="text" id="callId" />
+        <input type="text" id="callId" required />
       </div>
       <div>
         <label for="callDate">Call date</label>
-        <input type="date" id="callDate" />
+        <input type="date" id="callDate" required />
       </div>
       <div>
         <input type="checkbox" checked id="greeting" />
@@ -72,9 +72,10 @@
       </div>
       <div>
         <label for="aoi">AOI/Remarks</label>
-        <textarea id="aoi"></textarea>
+        <textarea id="aoi" required></textarea>
       </div>
       <button type="submit">Save Audit</button>
+      <p id="result"></p>
     </form>
     <script src="audit.js"></script>
   </body>

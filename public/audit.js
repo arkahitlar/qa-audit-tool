@@ -1,3 +1,46 @@
+const form = document.getElementById("audit");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  console.log("submitted");
+  const audit = {
+    agent: document.getElementById("agent").value,
+    tl: document.getElementById("tl").value,
+    auditor: document.getElementById("auditor").value,
+    callId: document.getElementById("callId").value,
+    callDate: document.getElementById("callDate").value,
+    parameters: {
+      greeting: document.getElementById("greeting").checked,
+      acknowledgement: document.getElementById("acknowledgement").checked,
+      sentenceFormation: document.getElementById("sentenceFormation").checked,
+      empathy: document.getElementById("empathy").checked,
+      fumbling: document.getElementById("fumbling").checked,
+      longPauses: document.getElementById("longPauses").checked,
+      deadAir: document.getElementById("deadAir").checked,
+      resolution: document.getElementById("resolution").checked,
+      closing: document.getElementById("closing").checked,
+    },
+    fatal: document.getElementById("fatal").checked,
+    ztp: document.getElementById("ztp").checked,
+    aoi: document.getElementById("aoi").value,
+  };
+  const response = await fetch("/audits", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(audit),
+  });
+
+  const result = await response.json();
+
+  const publishScore = document.getElementById("result");
+  console.log(publishScore);
+  if (response.ok) {
+    publishScore.textContent = `Audit saved. Score: ${result.audit.total}`;
+  } else {
+    publishScore.textContent = result.message;
+  }
+});
+
 async function loadAgents() {
   const response = await fetch("/agents");
   const agents = await response.json();
