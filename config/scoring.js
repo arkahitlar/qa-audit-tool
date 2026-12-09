@@ -1,6 +1,5 @@
 const parameterScores = {
- 
-    greeting: 10,
+  greeting: 10,
   acknowledgement: 10,
   sentenceFormation: 5,
   empathy: 10,
@@ -11,6 +10,4 @@ const parameterScores = {
   closing: 10,
 };
 
-
-
-module.exports =  parameterScores 
+module.exports = parameterScores;
