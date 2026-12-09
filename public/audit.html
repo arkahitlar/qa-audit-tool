@@ -3,13 +3,78 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Document</title>
+    <title>New Audit - QA Audit tool</title>
   </head>
   <body>
     <h1>New Audit</h1>
     <form id="audit">
       <label for="agent">Agent</label>
       <select name="" id="agent"></select>
+      <div>
+        <label for="tl">Team leader</label>
+        <input type="text" id="tl" />
+      </div>
+      <div>
+        <label for="auditor">QA name</label>
+        <input type="text" id="auditor" />
+      </div>
+      <div>
+        <label for="callId">Call ID</label>
+        <input type="text" id="callId" />
+      </div>
+      <div>
+        <label for="callDate">Call date</label>
+        <input type="date" id="callDate" />
+      </div>
+      <div>
+        <input type="checkbox" checked id="greeting" />
+        <label for="greeting">Greeting</label>
+      </div>
+      <div>
+        <input type="checkbox" checked id="acknowledgement" />
+        <label for="acknowledgement">Acknowledgement</label>
+      </div>
+      <div>
+        <input type="checkbox" checked id="sentenceFormation" />
+        <label for="sentenceFormation">Sentence Formation</label>
+      </div>
+      <div>
+        <input type="checkbox" checked id="empathy" />
+        <label for="empathy">Empathy</label>
+      </div>
+      <div>
+        <input type="checkbox" checked id="fumbling" />
+        <label for="fumbling">Fumbling</label>
+      </div>
+      <div>
+        <input type="checkbox" checked id="longPauses" />
+        <label for="longPauses">Long Pauses</label>
+      </div>
+      <div>
+        <input type="checkbox" checked id="deadAir" />
+        <label for="deadAir">Dead Air</label>
+      </div>
+      <div>
+        <input type="checkbox" checked id="resolution" />
+        <label for="resolution">Resolution</label>
+      </div>
+      <div>
+        <input type="checkbox" checked id="closing" />
+        <label for="closing">Closing</label>
+      </div>
+      <div>
+        <input type="checkbox" id="fatal" />
+        <label for="fatal">Fatal</label>
+      </div>
+      <div>
+        <input type="checkbox" id="ztp" />
+        <label for="ztp">ZTP</label>
+      </div>
+      <div>
+        <label for="aoi">AOI/Remarks</label>
+        <textarea id="aoi"></textarea>
+      </div>
+      <button type="submit">Save Audit</button>
     </form>
     <script src="audit.js"></script>
   </body>
