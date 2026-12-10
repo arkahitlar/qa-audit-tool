@@ -99,6 +99,40 @@ app.get("/audits", async (req, res) => {
   }
 });
 
+app.get("/agents/:employeeId/audits", async (req, res) => {
+  try {
+    const employee = req.params.employeeId;
+    const period = req.query.period;
+    const arr = ["week", "month", "year"];
+    if (!arr.includes(period)) {
+      return res.status(400).json({ message: "Invalid period" });
+    }
+    const agent = await Agent.findOne({ employeeId: employee });
+
+    if (agent === null) {
+      return res.status(404).json({ message: "Agent not found" });
+    }
+    const now = new Date();
+    let start;
+    if (period === "week") {
+      start = new Date();
+      start.setDate(start.getDate() - 7);
+    } else if (period === "month") {
+      start = new Date(now.getFullYear(), now.getMonth(), 1);
+    } else {
+      start = new Date(now.getFullYear(), 0, 1);
+    }
+    const audits = await auditForm
+      .find({ agent: agent._id, auditDate: { $gte: start } })
+      .sort({ auditDate: -1 });
+
+    res.status(200).json({ message: "Audits fetched", audits: audits });
+  } catch (error) {
+    res.status(500).json({ message: "Unable to fetch audits" });
+    console.error(error);
+  }
+});
+
 app.delete("/agents/:employeeId", async (req, res) => {
   try {
     const empId = req.params.employeeId;
