@@ -2,6 +2,8 @@ const form = document.getElementById("audit");
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const submit = document.getElementById("saveButton");
+  submit.disabled = true;
   console.log("submitted");
   const audit = {
     agent: document.getElementById("agent").value,
@@ -39,6 +41,7 @@ form.addEventListener("submit", async (event) => {
   } else {
     publishScore.textContent = result.message;
   }
+  submit.disabled = false;
 });
 
 async function loadAgents() {

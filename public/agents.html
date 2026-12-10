@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Audits – QA Audit Tool</title>
+  </head>
+  <body>
+    <h1>My Audits</h1>
+    <form id="filter">
+      <div>
+        <label for="employeeId">Employee Id</label>
+        <input type="text" id="employeeId" required />
+      </div>
+      <div>
+        <label for="period"> Period</label>
+        <select id="period">
+          <option value="week">Week</option>
+          <option value="month">Month</option>
+          <option value="year">Year</option>
+        </select>
+      </div>
+      <button type="submit">Show</button>
+      <p id="message"></p>
+    </form>
+    <table id="audits">
+      <thead>
+        <tr>
+          <th>Audit date</th>
+          <th>Score</th>
+          <th>Auditor</th>
+          <th>Call ID</th>
+          <th>AOI</th>
+        </tr>
+      </thead>
+
+      <tbody id="rows"></tbody>
+    </table>
+    <script src="agents.js"></script>
+  </body>
+</html>
