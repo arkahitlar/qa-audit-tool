@@ -33,7 +33,7 @@ form.addEventListener("submit", async (event) => {
   const result = await response.json();
 
   const publishScore = document.getElementById("result");
-  console.log(publishScore);
+
   if (response.ok) {
     publishScore.textContent = `Audit saved. Score: ${result.audit.total}`;
   } else {
