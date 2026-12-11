@@ -4,6 +4,9 @@ require("dotenv").config();
 const Agent = require("./models/Agent");
 const parameterScores = require("./config/scoring.js");
 const auditForm = require("./models/Audit");
+const User = require("./models/User");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 const app = express();
 
@@ -154,6 +157,35 @@ app.delete("/agents/:employeeId", async (req, res) => {
     res.status(500).json({
       message: "Unable to delete agent",
     });
+    console.error(error);
+  }
+});
+
+app.post("/login", async (req, res) => {
+  try {
+    const userName = req.body.username;
+    const passWord = req.body.password;
+
+    const user = await User.findOne({ username: userName });
+
+    if (user === null) {
+      return res.status(401).json({ message: "Invalid username and password" });
+    }
+
+    const compare = await bcrypt.compare(passWord, user.passwordHash);
+
+    if (!compare) {
+      return res.status(401).json({ message: "Invalid username and password" });
+    }
+
+    const token = jwt.sign(
+      { userId: user._id, role: user.role, agent: user.agent },
+      process.env.JWT_SECRET,
+      { expiresIn: "8h" },
+    );
+    res.status(200).json({ token: token, role: user.role });
+  } catch (error) {
+    res.status(500).json({ message: "User unable to login" });
     console.error(error);
   }
 });
