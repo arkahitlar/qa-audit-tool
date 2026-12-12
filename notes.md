@@ -28,3 +28,5 @@ The interview answer, in one line: "It's a long-running Express server with a pe
 The seed script bootstraps the first users, since there's no public sign-up, and gives any environment the same reproducible demo data with one command.
 
 The rule: never put secrets (passwords, private data) inside a token. IDs and roles are fine. That's another classic interview question.
+
+One thing worth understanding, because it works for a reason you may not know: requireAuth and requireRole are defined at the bottom of the file but used at the top. That works because function declarations are hoisted: JavaScript reads them before running anything. If you'd written them as const requireAuth = (...) => {...}, the server would crash on startup with "Cannot access before initialization". That's another classic interview question.
