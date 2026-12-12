@@ -1,3 +1,11 @@
+const token = localStorage.getItem("token");
+const role = localStorage.getItem("role");
+
+if (!token) {
+  window.location.href = "login.html";
+} else if (role !== "auditor") {
+  window.location.href = "agents.html";
+}
 const form = document.getElementById("audit");
 
 form.addEventListener("submit", async (event) => {
@@ -28,7 +36,10 @@ form.addEventListener("submit", async (event) => {
   };
   const response = await fetch("/audits", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify(audit),
   });
 
@@ -45,7 +56,13 @@ form.addEventListener("submit", async (event) => {
 });
 
 async function loadAgents() {
-  const response = await fetch("/agents");
+  const response = await fetch("/agents", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response === 401) {
+    localStorage.clear();
+    window.location.href = "login.html";
+  }
   const agents = await response.json();
   const dropdown = document.getElementById("agent");
   agents.forEach((element) => {
