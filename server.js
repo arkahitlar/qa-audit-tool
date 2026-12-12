@@ -15,7 +15,7 @@ app.use(express.static("public"));
 
 const port = process.env.PORT || 3000;
 
-app.get("/agents", async (req, res) => {
+app.get("/agents", requireAuth, requireRole("auditor"), async (req, res) => {
   try {
     const data = await Agent.find();
     res.json(data);
@@ -27,7 +27,7 @@ app.get("/agents", async (req, res) => {
   }
 });
 
-app.post("/agents", async (req, res) => {
+app.post("/agents", requireAuth, requireRole("auditor"), async (req, res) => {
   try {
     const data = req.body;
     const newAgent = await Agent.create(data);
@@ -42,32 +42,37 @@ app.post("/agents", async (req, res) => {
     console.error(error);
   }
 });
-app.patch("/agents/:employeeId", async (req, res) => {
-  try {
-    const empID = req.params.employeeId;
+app.patch(
+  "/agents/:employeeId",
+  requireAuth,
+  requireRole("auditor"),
+  async (req, res) => {
+    try {
+      const empID = req.params.employeeId;
 
-    const newData = req.body;
+      const newData = req.body;
 
-    const updatedAgent = await Agent.findOneAndUpdate(
-      { employeeId: empID },
-      { $set: newData },
-      { new: true },
-    );
-    if (updatedAgent === null) {
-      return res.status(404).json({ message: "Agent not found" });
+      const updatedAgent = await Agent.findOneAndUpdate(
+        { employeeId: empID },
+        { $set: newData },
+        { new: true },
+      );
+      if (updatedAgent === null) {
+        return res.status(404).json({ message: "Agent not found" });
+      }
+
+      res.status(200).json({
+        message: "Value successfully updated",
+        agent: updatedAgent,
+      });
+    } catch (error) {
+      res.status(500).json({
+        message: "Unable to update agent",
+      });
+      console.error(error);
     }
-
-    res.status(200).json({
-      message: "Value successfully updated",
-      agent: updatedAgent,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Unable to update agent",
-    });
-    console.error(error);
-  }
-});
+  },
+);
 
 app.post("/audits", requireAuth, requireRole("auditor"), async (req, res) => {
   try {
@@ -92,7 +97,7 @@ app.post("/audits", requireAuth, requireRole("auditor"), async (req, res) => {
   }
 });
 
-app.get("/audits", requireAuth, async (req, res) => {
+app.get("/audits", requireAuth, requireRole("auditor"), async (req, res) => {
   try {
     const audits = await auditForm.find().populate("agent");
     res.json(audits);
@@ -102,7 +107,7 @@ app.get("/audits", requireAuth, async (req, res) => {
   }
 });
 
-app.get("/agents/:employeeId/audits", async (req, res) => {
+app.get("/agents/:employeeId/audits", requireAuth, async (req, res) => {
   try {
     const employee = req.params.employeeId;
     const period = req.query.period;
@@ -115,6 +120,10 @@ app.get("/agents/:employeeId/audits", async (req, res) => {
     if (agent === null) {
       return res.status(404).json({ message: "Agent not found" });
     }
+    if (req.user.role === "agent" && req.user.agent !== agent._id.toString()) {
+      return res.status(403).json({ message: "Not Allowed" });
+    }
+
     const now = new Date();
     let start;
     if (period === "week") {
@@ -136,30 +145,35 @@ app.get("/agents/:employeeId/audits", async (req, res) => {
   }
 });
 
-app.delete("/agents/:employeeId", async (req, res) => {
-  try {
-    const empId = req.params.employeeId;
+app.delete(
+  "/agents/:employeeId",
+  requireAuth,
+  requireRole("auditor"),
+  async (req, res) => {
+    try {
+      const empId = req.params.employeeId;
 
-    const deletedAgent = await Agent.findOneAndDelete({
-      employeeId: empId,
-    });
-
-    if (deletedAgent === null) {
-      return res.status(404).json({
-        message: "Agent not found",
+      const deletedAgent = await Agent.findOneAndDelete({
+        employeeId: empId,
       });
+
+      if (deletedAgent === null) {
+        return res.status(404).json({
+          message: "Agent not found",
+        });
+      }
+      res.status(200).json({
+        message: "Agent has been deleted",
+        agent: empId,
+      });
+    } catch (error) {
+      res.status(500).json({
+        message: "Unable to delete agent",
+      });
+      console.error(error);
     }
-    res.status(200).json({
-      message: "Agent has been deleted",
-      agent: empId,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Unable to delete agent",
-    });
-    console.error(error);
-  }
-});
+  },
+);
 
 app.post("/login", async (req, res) => {
   try {
@@ -169,7 +183,7 @@ app.post("/login", async (req, res) => {
     const user = await User.findOne({ username: userName });
 
     if (user === null) {
-      return res.status(401).json({ message: "Invalid username and password" });
+      return res.status(401).json({ message: "Invalid username or password" });
     }
 
     const compare = await bcrypt.compare(passWord, user.passwordHash);
@@ -244,7 +258,7 @@ function requireAuth(req, res, next) {
 function requireRole(role) {
   return (req, res, next) => {
     if (req.user.role !== role) {
-      return res.status(403).json({ message: "You're not authorized" });
+      return res.status(403).json({ message: "Not Allowed" });
     }
     next();
   };
