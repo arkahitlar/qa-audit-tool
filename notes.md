@@ -26,3 +26,5 @@ Render's trade-off: the free tier sleeps after a period without visits, so the f
 The interview answer, in one line: "It's a long-running Express server with a persistent MongoDB connection, so I chose a host built for always-on Node services rather than a serverless platform."
 
 The seed script bootstraps the first users, since there's no public sign-up, and gives any environment the same reproducible demo data with one command.
+
+The rule: never put secrets (passwords, private data) inside a token. IDs and roles are fine. That's another classic interview question.

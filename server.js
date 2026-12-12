@@ -92,7 +92,7 @@ app.post("/audits", async (req, res) => {
   }
 });
 
-app.get("/audits", async (req, res) => {
+app.get("/audits", requireAuth, async (req, res) => {
   try {
     const audits = await auditForm.find().populate("agent");
     res.json(audits);
@@ -223,5 +223,20 @@ function calculateTotal(parameters, fatal, ztp) {
       }
     }
     return total;
+  }
+}
+
+function requireAuth(req, res, next) {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ message: "Login required" });
+  }
+  const token = authHeader.split(" ")[1];
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch (error) {
+    res.status(401).json({ message: "Invalid or expired token" });
   }
 }
