@@ -69,7 +69,7 @@ app.patch("/agents/:employeeId", async (req, res) => {
   }
 });
 
-app.post("/audits", async (req, res) => {
+app.post("/audits", requireAuth, requireRole("auditor"), async (req, res) => {
   try {
     const ID = req.body.agent;
     const agent = await Agent.findById(ID);
@@ -239,4 +239,13 @@ function requireAuth(req, res, next) {
   } catch (error) {
     res.status(401).json({ message: "Invalid or expired token" });
   }
+}
+
+function requireRole(role) {
+  return (req, res, next) => {
+    if (req.user.role !== role) {
+      return res.status(403).json({ message: "You're not authorized" });
+    }
+    next();
+  };
 }
