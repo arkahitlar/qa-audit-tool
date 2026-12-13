@@ -18,8 +18,12 @@ form.addEventListener("submit", async (event) => {
     para.textContent = result.message;
     return;
   }
+  localStorage.clear();
   localStorage.setItem("token", result.token);
   localStorage.setItem("role", result.role);
+  if (result.employeeId !== null) {
+    localStorage.setItem("employeeId", result.employeeId);
+  }
 
   if (result.role === "auditor") {
     window.location.href = "audit.html";

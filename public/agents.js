@@ -1,3 +1,15 @@
+const token = localStorage.getItem("token");
+const role = localStorage.getItem("role");
+
+if (!token) {
+  window.location.href = "login.html";
+}
+if (role === "agent") {
+  const employeeId = document.getElementById("employeeId");
+  employeeId.value = localStorage.getItem("employeeId");
+  employeeId.disabled = true;
+}
+
 const form = document.getElementById("filter");
 
 function addCell(row, text) {
@@ -11,7 +23,17 @@ form.addEventListener("submit", async (event) => {
 
   const employeeId = document.getElementById("employeeId").value;
   const period = document.getElementById("period").value;
-  const response = await fetch(`/agents/${employeeId}/audits?period=${period}`);
+  const response = await fetch(
+    `/agents/${employeeId}/audits?period=${period}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+
+  if (response.status === 401) {
+    localStorage.clear();
+    window.location.href = "login.html";
+    return;
+  }
+
   const result = await response.json();
 
   const para = document.getElementById("message");

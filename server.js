@@ -189,15 +189,27 @@ app.post("/login", async (req, res) => {
     const compare = await bcrypt.compare(passWord, user.passwordHash);
 
     if (!compare) {
-      return res.status(401).json({ message: "Invalid username and password" });
+      return res.status(401).json({ message: "Invalid username or password" });
+    }
+
+    let employeeId = null;
+    if (user.role === "agent") {
+      const agent = await Agent.findById(user.agent);
+      employeeId = agent.employeeId;
     }
 
     const token = jwt.sign(
-      { userId: user._id, role: user.role, agent: user.agent },
+      {
+        userId: user._id,
+        role: user.role,
+        agent: user.agent,
+      },
       process.env.JWT_SECRET,
       { expiresIn: "8h" },
     );
-    res.status(200).json({ token: token, role: user.role });
+    res
+      .status(200)
+      .json({ token: token, role: user.role, employeeId: employeeId });
   } catch (error) {
     res.status(500).json({ message: "User unable to login" });
     console.error(error);

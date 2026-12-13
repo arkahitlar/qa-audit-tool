@@ -59,9 +59,10 @@ async function loadAgents() {
   const response = await fetch("/agents", {
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (response === 401) {
+  if (response.status === 401) {
     localStorage.clear();
     window.location.href = "login.html";
+    return;
   }
   const agents = await response.json();
   const dropdown = document.getElementById("agent");
