@@ -77,9 +77,11 @@ Each parameter is met (yes) or missed (no). The score starts at 100, and each mi
 
 1. Clone the repo and install dependencies:
 
+```
 git clone https://github.com/arkahitlar/qa-audit-tool.git
 cd qa-audit-tool
 npm install
+```
 
 2. Copy `.env.example` to `.env` and fill in:
    - `MONGODB_URI`: your MongoDB connection string
