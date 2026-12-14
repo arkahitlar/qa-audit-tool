@@ -18,6 +18,13 @@ function addCell(row, text) {
   row.appendChild(scoreCell);
 }
 
+const logout = document.getElementById("logout");
+
+logout.addEventListener("click", () => {
+  localStorage.clear();
+  window.location.href = "login.html";
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 

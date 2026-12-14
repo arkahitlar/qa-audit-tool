@@ -8,6 +8,13 @@ if (!token) {
 }
 const form = document.getElementById("audit");
 
+const logout = document.getElementById("logout");
+
+logout.addEventListener("click", () => {
+  localStorage.clear();
+  window.location.href = "login.html";
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const submit = document.getElementById("saveButton");
