@@ -76,6 +76,9 @@ app.patch(
 
 app.post("/audits", requireAuth, requireRole("auditor"), async (req, res) => {
   try {
+    if (!req.body.parameters) {
+      return res.status(400).json({ message: "Invalid Audit data" });
+    }
     const ID = req.body.agent;
     const agent = await Agent.findById(ID);
     if (agent === null) {
@@ -86,12 +89,40 @@ app.post("/audits", requireAuth, requireRole("auditor"), async (req, res) => {
       req.body.fatal,
       req.body.ztp,
     );
-    const audit = await auditForm.create({ ...req.body, total });
+
+    const auditData = {
+      agent: req.body.agent,
+      tl: req.body.tl,
+      auditor: req.body.auditor,
+      callId: req.body.callId,
+      callDate: req.body.callDate,
+      parameters: {
+        greeting: req.body.parameters.greeting,
+        acknowledgement: req.body.parameters.acknowledgement,
+        sentenceFormation: req.body.parameters.sentenceFormation,
+        empathy: req.body.parameters.empathy,
+        fumbling: req.body.parameters.fumbling,
+        longPauses: req.body.parameters.longPauses,
+        deadAir: req.body.parameters.deadAir,
+        resolution: req.body.parameters.resolution,
+        closing: req.body.parameters.closing,
+      },
+      fatal: req.body.fatal,
+      ztp: req.body.ztp,
+      aoi: req.body.aoi,
+
+      total: total,
+    };
+
+    const audit = await auditForm.create(auditData);
     res.status(201).json({
       message: "Audit record saved",
       audit: audit,
     });
   } catch (error) {
+    if (error.name === "ValidationError" || error.name === "CastError") {
+      return res.status(400).json({ message: "Invalid Audit data" });
+    }
     res.status(500).json({ message: "Unable to create audit" });
     console.error(error);
   }
@@ -243,7 +274,7 @@ function calculateTotal(parameters, fatal, ztp) {
     return total;
   } else {
     let total = 100;
-    for (const parameter in parameters) {
+    for (const parameter in parameterScores) {
       if (parameters[parameter] === false) {
         total = total - parameterScores[parameter];
       }
