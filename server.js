@@ -1,10 +1,10 @@
 const express = require("express");
 const mongoose = require("mongoose");
-require("dotenv").config();
-const Agent = require("./models/Agent");
+const Agent = require("./models/Agent.js");
+const auditForm = require("./models/Audit.js");
+const User = require("./models/User.js");
 const parameterScores = require("./config/scoring.js");
-const auditForm = require("./models/Audit");
-const User = require("./models/User");
+require("dotenv").config();
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
@@ -17,58 +17,141 @@ const port = process.env.PORT || 3000;
 
 app.get("/agents", requireAuth, requireRole("auditor"), async (req, res) => {
   try {
-    const data = await Agent.find();
-    res.json(data);
+    const agents = await Agent.find();
+    res.json(agents);
   } catch (error) {
-    res.status(500).json({
-      message: "Unable to fetch the data",
-    });
+    res.status(500).json({ message: "Unable to get agents" });
     console.error(error);
   }
 });
 
 app.post("/agents", requireAuth, requireRole("auditor"), async (req, res) => {
   try {
-    const data = req.body;
-    const newAgent = await Agent.create(data);
-    res.status(201).json({
-      message: "agent has been successfully created",
-      agent: newAgent,
-    });
+    const agentData = { name: req.body.name, employeeId: req.body.employeeId };
+
+    const newAgent = await Agent.create(agentData);
+
+    res
+      .status(201)
+      .json({ message: "New agent has been created", agent: newAgent });
   } catch (error) {
-    res.status(500).json({
-      message: "Unable to create agent",
-    });
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: "Invalid agent data" });
+    }
+    res.status(500).json({ message: "Unable to create agents" });
     console.error(error);
   }
 });
+
 app.patch(
   "/agents/:employeeId",
   requireAuth,
   requireRole("auditor"),
   async (req, res) => {
     try {
-      const empID = req.params.employeeId;
+      const employeeId = req.params.employeeId;
 
-      const newData = req.body;
+      const data = {};
 
-      const updatedAgent = await Agent.findOneAndUpdate(
-        { employeeId: empID },
-        { $set: newData },
+      if (req.body.name !== undefined) data.name = req.body.name;
+      if (req.body.active !== undefined) data.active = req.body.active;
+
+      const newData = await Agent.findOneAndUpdate(
+        {
+          employeeId: employeeId,
+        },
+        { $set: data },
         { new: true },
       );
-      if (updatedAgent === null) {
-        return res.status(404).json({ message: "Agent not found" });
-      }
 
-      res.status(200).json({
-        message: "Value successfully updated",
-        agent: updatedAgent,
-      });
+      if (newData === null) {
+        res.status(404).json({ message: "Unable to find agent details" });
+        return;
+      }
+      res.status(200).json({ message: "Agent updated", agent: newData });
     } catch (error) {
-      res.status(500).json({
-        message: "Unable to update agent",
-      });
+      if (error.name === "ValidationError") {
+        return res.status(400).json({ message: "Invalid agent data" });
+      }
+      res.status(500).json({ message: "Unable to patch agents" });
+      console.error(error);
+    }
+  },
+);
+
+app.get("/audits", requireAuth, requireRole("auditor"), async (req, res) => {
+  try {
+    const audits = await auditForm.find().populate("agent");
+
+    res.json(audits);
+  } catch (error) {
+    res.status(500).json({ message: "Unable to find audits " });
+    console.error(error);
+  }
+});
+
+app.get("/agents/:employeeId/audits", requireAuth, async (req, res) => {
+  try {
+    const emp = req.params.employeeId;
+    const period = req.query.period;
+
+    const arr = ["week", "month", "year"];
+
+    if (!arr.includes(period)) {
+      res.status(400).json({ message: "Invalid period" });
+      return;
+    }
+
+    const agent = await Agent.findOne({ employeeId: emp });
+    if (agent === null) {
+      res.status(404).json({ message: "Employee doesn't exist" });
+      return;
+    }
+
+    if (req.user.role === "agent" && req.user.agent !== agent._id.toString()) {
+      res.status(403).json({ message: "Not allowed" });
+      return;
+    }
+
+    const now = new Date();
+    let start = new Date();
+    if (period === "week") {
+      start.setDate(start.getDate() - 7);
+    } else if (period === "month") {
+      start = new Date(now.getFullYear(), now.getMonth(), 1);
+    } else {
+      start = new Date(now.getFullYear(), 0, 1);
+    }
+    const audits = await auditForm
+      .find({ agent: agent._id, auditDate: { $gte: start } })
+      .sort({ auditDate: -1 });
+
+    res
+      .status(200)
+      .json({ message: "Audits have been fetched", audits: audits });
+  } catch (error) {
+    res.status(500).json({ message: "Unable to find audits " });
+    console.error(error);
+  }
+});
+
+app.delete(
+  "/agents/:employeeId",
+  requireAuth,
+  requireRole("auditor"),
+  async (req, res) => {
+    try {
+      const agent = req.params.employeeId;
+
+      const erase = await Agent.findOneAndDelete({ employeeId: agent });
+
+      if (erase === null) {
+        res.status(404).json({ message: "Agent does not exist" });
+        return;
+      }
+      res.status(200).json({ message: "Agent has been deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Unable to delete agent" });
       console.error(error);
     }
   },
@@ -77,20 +160,23 @@ app.patch(
 app.post("/audits", requireAuth, requireRole("auditor"), async (req, res) => {
   try {
     if (!req.body.parameters) {
-      return res.status(400).json({ message: "Invalid Audit data" });
+      res.status(400).json({ message: "Invalid audit data" });
+      return;
     }
-    const ID = req.body.agent;
-    const agent = await Agent.findById(ID);
+    const id = req.body.agent;
+
+    const agent = await Agent.findById(id);
+
     if (agent === null) {
-      return res.status(404).json({ message: "Agent not found" });
+      res.status(404).json({ message: "Unable to find agent" });
+      return;
     }
     const total = calculateTotal(
       req.body.parameters,
       req.body.fatal,
       req.body.ztp,
     );
-
-    const auditData = {
+    const audit = {
       agent: req.body.agent,
       tl: req.body.tl,
       auditor: req.body.auditor,
@@ -114,121 +200,44 @@ app.post("/audits", requireAuth, requireRole("auditor"), async (req, res) => {
       total: total,
     };
 
-    const audit = await auditForm.create(auditData);
-    res.status(201).json({
-      message: "Audit record saved",
-      audit: audit,
-    });
+    const auditData = await auditForm.create(audit);
+
+    res
+      .status(201)
+      .json({ message: `audit save with score ${total}`, audit: auditData });
   } catch (error) {
     if (error.name === "ValidationError" || error.name === "CastError") {
       return res.status(400).json({ message: "Invalid Audit data" });
     }
-    res.status(500).json({ message: "Unable to create audit" });
+    res.status(500).json({ message: "Unable to post audits " });
     console.error(error);
   }
 });
-
-app.get("/audits", requireAuth, requireRole("auditor"), async (req, res) => {
-  try {
-    const audits = await auditForm.find().populate("agent");
-    res.json(audits);
-  } catch (error) {
-    res.status(500).json({ message: "Unable to fetch audits" });
-    console.error(error);
-  }
-});
-
-app.get("/agents/:employeeId/audits", requireAuth, async (req, res) => {
-  try {
-    const employee = req.params.employeeId;
-    const period = req.query.period;
-    const arr = ["week", "month", "year"];
-    if (!arr.includes(period)) {
-      return res.status(400).json({ message: "Invalid period" });
-    }
-    const agent = await Agent.findOne({ employeeId: employee });
-
-    if (agent === null) {
-      return res.status(404).json({ message: "Agent not found" });
-    }
-    if (req.user.role === "agent" && req.user.agent !== agent._id.toString()) {
-      return res.status(403).json({ message: "Not Allowed" });
-    }
-
-    const now = new Date();
-    let start;
-    if (period === "week") {
-      start = new Date();
-      start.setDate(start.getDate() - 7);
-    } else if (period === "month") {
-      start = new Date(now.getFullYear(), now.getMonth(), 1);
-    } else {
-      start = new Date(now.getFullYear(), 0, 1);
-    }
-    const audits = await auditForm
-      .find({ agent: agent._id, auditDate: { $gte: start } })
-      .sort({ auditDate: -1 });
-
-    res.status(200).json({ message: "Audits fetched", audits: audits });
-  } catch (error) {
-    res.status(500).json({ message: "Unable to fetch audits" });
-    console.error(error);
-  }
-});
-
-app.delete(
-  "/agents/:employeeId",
-  requireAuth,
-  requireRole("auditor"),
-  async (req, res) => {
-    try {
-      const empId = req.params.employeeId;
-
-      const deletedAgent = await Agent.findOneAndDelete({
-        employeeId: empId,
-      });
-
-      if (deletedAgent === null) {
-        return res.status(404).json({
-          message: "Agent not found",
-        });
-      }
-      res.status(200).json({
-        message: "Agent has been deleted",
-        agent: empId,
-      });
-    } catch (error) {
-      res.status(500).json({
-        message: "Unable to delete agent",
-      });
-      console.error(error);
-    }
-  },
-);
 
 app.post("/login", async (req, res) => {
   try {
-    const userName = req.body.username;
-    const passWord = req.body.password;
-
-    const user = await User.findOne({ username: userName });
+    const username = req.body.username;
+    const password = req.body.password;
+    const user = await User.findOne({ username: username });
 
     if (user === null) {
-      return res.status(401).json({ message: "Invalid username or password" });
+      res.status(401).json({ message: "Invalid username or password" });
+      return;
     }
 
-    const compare = await bcrypt.compare(passWord, user.passwordHash);
+    const compare = await bcrypt.compare(password, user.passwordHash);
 
     if (!compare) {
-      return res.status(401).json({ message: "Invalid username or password" });
+      res.status(401).json({ message: "Invalid username or password" });
+      return;
     }
 
     let employeeId = null;
+
     if (user.role === "agent") {
       const agent = await Agent.findById(user.agent);
       employeeId = agent.employeeId;
     }
-
     const token = jwt.sign(
       {
         userId: user._id,
@@ -236,13 +245,16 @@ app.post("/login", async (req, res) => {
         agent: user.agent,
       },
       process.env.JWT_SECRET,
-      { expiresIn: "8h" },
+      {
+        expiresIn: "8h",
+      },
     );
+
     res
       .status(200)
       .json({ token: token, role: user.role, employeeId: employeeId });
   } catch (error) {
-    res.status(500).json({ message: "User unable to login" });
+    res.status(500).json({ message: "Unable to login" });
     console.error(error);
   }
 });
@@ -255,13 +267,12 @@ async function startServer() {
   try {
     await mongoose.connect(process.env.MONGODB_URI);
 
-    console.log("MongoDB connected successfully!");
-
+    console.log("Mongo DB connected successfully");
     app.listen(port, () => {
-      console.log(`Server is running on port ${port}`);
+      console.log(`app started listening on port ${port}`);
     });
   } catch (error) {
-    console.error("Database connection failed:", error);
+    console.error("Unable to connect to database", error);
     process.exit(1);
   }
 }
@@ -270,38 +281,41 @@ startServer();
 
 function calculateTotal(parameters, fatal, ztp) {
   if (fatal || ztp) {
-    let total = 0;
-    return total;
-  } else {
-    let total = 100;
-    for (const parameter in parameterScores) {
-      if (parameters[parameter] === false) {
-        total = total - parameterScores[parameter];
-      }
-    }
-    return total;
+    return 0;
   }
+  let total = 100;
+
+  for (let parameter in parameterScores) {
+    if (parameters[parameter] === false) {
+      total = total - parameterScores[parameter];
+    }
+  }
+
+  return total;
 }
 
 function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ message: "Login required" });
+    res.status(401).json({ message: "login required" });
+    return;
   }
   const token = authHeader.split(" ")[1];
+
   try {
     req.user = jwt.verify(token, process.env.JWT_SECRET);
     next();
   } catch (error) {
-    res.status(401).json({ message: "Invalid or expired token" });
+    res.status(401).json({ message: "Invalid web token" });
   }
 }
 
 function requireRole(role) {
   return (req, res, next) => {
     if (req.user.role !== role) {
-      return res.status(403).json({ message: "Not Allowed" });
+      res.status(403).json({ message: "You're not allowed" });
+      return;
     }
     next();
   };
